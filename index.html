@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مطالعات اجتماعی</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:'BTitr';src:url('assets/fonts/BTitr.ttf')}
+@font-face{font-family:'BNazanin';src:url('assets/fonts/BNazanin.ttf')}
+
+body{
+  background:#e7f7ec;
+  margin:0;
+  padding:20px;
+  display:flex;
+  justify-content:center;
+  font-family:'BNazanin';
+}
+.container{
+  width:90%;max-width:800px;
+}
+h1{
+  font-family:'BTitr';
+  text-align:center;
+  color:#14532d;
+}
+#scoreBox{
+  font-family:'BTitr';
+  background:#fff;
+  padding:10px 20px;
+  border-radius:12px;
+  width:max-content;
+  margin:auto;
+  margin-bottom:20px;
+  font-size:20px;
+}
+#timer{
+  font-family:'BTitr';
+  text-align:center;
+  font-size:22px;
+  margin-bottom:20px;
+  color:#b91c1c;
+}
+
+.questionBox{
+  font-family:'BTitr';
+  background:#fff;
+  padding:20px;
+  border-radius:15px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.1);
+  text-align:center;
+  font-size:22px;
+  position:relative;
+}
+
+.options{
+  margin-top:25px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.option{
+  background:#ffffff;
+  border:2px solid #9ae6b4;
+  padding:12px;
+  border-radius:12px;
+  text-align:center;
+  font-family:'BNazanin';
+  font-size:20px;
+  cursor:grab;
+}
+
+.dragging{
+  opacity:0.5;
+}
+
+.effectGreen{
+  box-shadow:0 0 20px 4px #22c55e inset;
+}
+.effectRed{
+  box-shadow:0 0 20px 4px #ef4444 inset;
+}
+.shake{
+  animation:shake 0.25s;
+}
+@keyframes shake{
+  0%{transform:translateX(0)}
+  25%{transform:translateX(-5px)}
+  50%{transform:translateX(5px)}
+  75%{transform:translateX(-5px)}
+  100%{transform:translateX(0)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>مطالعات اجتماعی</h1>
+<div id="scoreBox">امتیاز: 0</div>
+<div id="timer">10</div>
+
+<div class="questionBox" id="questionBox">...</div>
+<div class="options" id="options"></div>
+
+<div id="endScreen" style="display:none;text-align:center;margin-top:40px;font-size:26px;font-family:'BTitr';"></div>
+</div>
+
+<script>
+const questions=[
+ {q:"زیست بوم چیست؟", a:"یک ناحیه وسیع جغرافیایی از گیاهان و جانوران"},
+ {q:"خزه و گل‌سنگ در کجا می‌روید؟", a:"توندرا"},
+ {q:"توندرا در کجا قرار دارد؟", a:"نزدیک قطب شمال"},
+ {q:"جنگل‌های کانادا چه نوع هستند؟", a:"تایگا"},
+ {q:"کدام بیابان سرد جهان است؟", a:"گبی"},
+ {q:"بیابان‌ها از نظر پوشش گیاهی چگونه‌اند؟", a:"فقیر با بوته‌های خاردار"},
+ {q:"کدام عامل جزو عوامل تنوع زیست‌بوم‌هاست؟", a:"آب‌وهوا"},
+ {q:"بزرگ‌ترین جثه خرس قطبی در کدام ناحیه است؟", a:"توندرا"},
+ {q:"جنگل‌های بارانی استوایی کجا گسترده‌اند؟", a:"اطراف خط استوا"},
+ {q:"بیشترین وسعت ساوان در کدام قاره است؟", a:"آفریقا"},
+ {q:"کدام ناحیه دو فصل خشک و مرطوب دارد؟", a:"ساوان"},
+];
+
+let index=0;
+let score=0;
+let timerInt;
+let draggingElem=null;
+
+function start(){
+  loadQuestion();
+}
+function loadQuestion(){
+  if(index>=questions.length){ endGame(); return;}
+
+  document.getElementById("questionBox").className="questionBox";
+  let q=questions[index];
+  document.getElementById("questionBox").textContent=q.q;
+
+  let opts = shuffle([q.a, "گزینه اشتباه ۱", "گزینه اشتباه ۲"]);
+  let optBox=document.getElementById("options");
+  optBox.innerHTML="";
+  opts.forEach(text=>{
+    let div=document.createElement("div");
+    div.className="option";
+    div.textContent=text;
+
+    div.draggable=true;
+    div.addEventListener("dragstart",(e)=>{
+      draggingElem=div;
+      div.classList.add("dragging");
+    });
+    div.addEventListener("dragend",(e)=>{
+      div.classList.remove("dragging");
+      draggingElem=null;
+    });
+
+    optBox.appendChild(div);
+  });
+
+  let qBox=document.getElementById("questionBox");
+  qBox.ondragover=(e)=>e.preventDefault();
+  qBox.ondrop=()=>{
+    checkAnswer(draggingElem.textContent);
+  };
+
+  startTimer();
+}
+
+function startTimer(){
+  let sec=10;
+  document.getElementById("timer").textContent=sec;
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    sec--;
+    document.getElementById("timer").textContent=sec;
+    if(sec<=0){
+      clearInterval(timerInt);
+      index++;
+      loadQuestion();
+    }
+  },1000);
+}
+
+function checkAnswer(ans){
+  clearInterval(timerInt);
+  let correct=questions[index].a;
+  let qBox=document.getElementById("questionBox");
+
+  if(ans===correct){
+    score+=10;
+    qBox.classList.add("effectGreen");
+  }else{
+    score-=5;
+    qBox.classList.add("effectRed","shake");
+  }
+
+  document.getElementById("scoreBox").textContent="امتیاز: "+score;
+
+  setTimeout(()=>{
+    index++;
+    loadQuestion();
+  },800);
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    let j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function endGame(){
+  document.getElementById("questionBox").style.display="none";
+  document.getElementById("options").style.display="none";
+  document.getElementById("timer").style.display="none";
+
+  let end=document.getElementById("endScreen");
+  end.style.display="block";
+  end.innerHTML = (score>=60? "قبول شدی 🎉" : "مردود شدی ❌") + "<br>امتیاز نهایی: " + score;
+}
+
+start();
+</script>
+</body>
+</html>
